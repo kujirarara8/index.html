@@ -1,601 +1,589 @@
-import { useState } from "react";
-import { Sun, Moon, Zap, ChevronRight, RotateCcw, Clock, Star, Scissors, Package, FileText, Brain } from "lucide-react";
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>集中ゾーン診断 | ハンドメイド作家専用</title>
 
-const questions = [
+  <!-- React & ReactDOM (UMD) -->
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Babel Standalone (JSX → JS in browser) -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      min-height: 100vh;
+      background-color: #111827;
+      background-image:
+        radial-gradient(ellipse at 20% 20%, rgba(28,44,68,0.85) 0%, transparent 60%),
+        radial-gradient(ellipse at 80% 80%, rgba(102,0,0,0.18) 0%, transparent 50%);
+      font-family: 'Georgia', 'Times New Roman', serif;
+      color: #e2e8f0;
+    }
+    #root { min-height: 100vh; }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(18px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeOut {
+      from { opacity: 1; }
+      to   { opacity: 0; }
+    }
+    .fade-in  { animation: fadeIn  0.45s ease both; }
+    .fade-out { animation: fadeOut 0.25s ease both; }
+
+    /* scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel">
+/* ============================================================
+   データ定義
+============================================================ */
+const QUESTIONS = [
   {
-    id: 1,
+    id: 1, emoji: "🌄",
     text: "起床直後の気分は？",
-    emoji: "🌄",
     options: [
-      { label: "A", text: "スッキリ目覚める", score: 1 },
-      { label: "B", text: "まあ普通", score: 2 },
-      { label: "C", text: "どんよりしている", score: 3 },
+      { label: "A", text: "スッキリ目覚める",    score: 1 },
+      { label: "B", text: "まあ普通",             score: 2 },
+      { label: "C", text: "どんよりしている",     score: 3 },
     ],
   },
   {
-    id: 2,
+    id: 2, emoji: "✍️",
     text: "最も「文章作成や計算」が捗る時間は？",
-    emoji: "✍️",
     options: [
-      { label: "A", text: "午前中", score: 1 },
-      { label: "B", text: "午後", score: 2 },
-      { label: "C", text: "夜以降", score: 3 },
+      { label: "A", text: "午前中",   score: 1 },
+      { label: "B", text: "午後",     score: 2 },
+      { label: "C", text: "夜以降",  score: 3 },
     ],
   },
   {
-    id: 3,
+    id: 3, emoji: "🌙",
     text: "夜21時以降のエネルギー状態は？",
-    emoji: "🌙",
     options: [
-      { label: "A", text: "眠い…もう限界", score: 1 },
-      { label: "B", text: "まだ動ける", score: 2 },
-      { label: "C", text: "ここからが本番！", score: 3 },
+      { label: "A", text: "眠い…もう限界",       score: 1 },
+      { label: "B", text: "まだ動ける",           score: 2 },
+      { label: "C", text: "ここからが本番！",     score: 3 },
     ],
   },
   {
-    id: 4,
+    id: 4, emoji: "🛌",
     text: "休日、自由に過ごせるとしたら？",
-    emoji: "🛌",
     options: [
-      { label: "A", text: "早起きして活動する", score: 1 },
-      { label: "B", text: "昼前まで寝る", score: 2 },
-      { label: "C", text: "昼過ぎまで寝る", score: 3 },
+      { label: "A", text: "早起きして活動する",   score: 1 },
+      { label: "B", text: "昼前まで寝る",         score: 2 },
+      { label: "C", text: "昼過ぎまで寝る",       score: 3 },
     ],
   },
   {
-    id: 5,
+    id: 5, emoji: "🧠",
     text: "大事な決断を下すのに適した時間は？",
-    emoji: "🧠",
     options: [
-      { label: "A", text: "朝（頭がクリア）", score: 1 },
+      { label: "A", text: "朝（頭がクリア）",           score: 1 },
       { label: "B", text: "午後（落ち着いて考えられる）", score: 2 },
-      { label: "C", text: "深夜（一人になれる）", score: 3 },
+      { label: "C", text: "深夜（一人になれる）",        score: 3 },
     ],
   },
   {
-    id: 6,
+    id: 6, emoji: "⏰",
     text: "作業に没頭して夜更かししてしまう？",
-    emoji: "⏰",
     options: [
-      { label: "A", text: "滅多にない", score: 1 },
-      { label: "B", text: "たまにある", score: 2 },
-      { label: "C", text: "よくある", score: 3 },
+      { label: "A", text: "滅多にない",   score: 1 },
+      { label: "B", text: "たまにある",   score: 2 },
+      { label: "C", text: "よくある",     score: 3 },
     ],
   },
 ];
 
-const results = {
+const RESULTS = {
   morning: {
-    type: "朝型",
-    name: "ライオンタイプ",
-    emoji: "🌅",
-    range: "6〜9点",
+    type: "朝型", name: "ライオンタイプ", emoji: "🌅", range: "6〜9点",
     tagline: "夜明けとともに最大出力。静けさの中で作品が生まれる。",
-    color: "#f59e0b",
-    gradient: "from-amber-900/30 to-transparent",
     schedule: [
-      { time: "5:00〜7:00", label: "起床・モーニングルーティン", icon: "sun", type: "routine", desc: "ストレッチ・珈琲・1日の意図設定" },
-      { time: "7:00〜9:00", label: "文章・戦略タイム", icon: "brain", type: "peak", desc: "Instagram文章・商品説明・LP作成・価格設計" },
-      { time: "9:00〜12:00", label: "制作集中ゾーン", icon: "scissors", type: "create", desc: "ハンドメイド制作・撮影・在庫管理" },
-      { time: "12:00〜13:00", label: "ランチ・休憩", icon: "star", type: "break", desc: "完全OFF。スマホも置く" },
-      { time: "13:00〜17:00", label: "事務・梱包・発送", icon: "package", type: "admin", desc: "受注処理・梱包・問い合わせ返信" },
-      { time: "17:00〜", label: "クローズ", icon: "moon", type: "close", desc: "仕事終了。夜は充電タイム" },
+      { time: "5:00〜7:00",  label: "起床・モーニングルーティン", type: "routine", desc: "ストレッチ・珈琲・1日の意図設定" },
+      { time: "7:00〜9:00",  label: "文章・戦略タイム",           type: "peak",    desc: "Instagram文章・商品説明・LP作成・価格設計" },
+      { time: "9:00〜12:00", label: "制作集中ゾーン",             type: "create",  desc: "ハンドメイド制作・撮影・在庫管理" },
+      { time: "12:00〜13:00",label: "ランチ・休憩",               type: "break",   desc: "完全OFF。スマホも置く" },
+      { time: "13:00〜17:00",label: "事務・梱包・発送",           type: "admin",   desc: "受注処理・梱包・問い合わせ返信" },
+      { time: "17:00〜",     label: "クローズ",                   type: "close",   desc: "仕事終了。夜は充電タイム" },
     ],
     tips: ["夜のSNS投稿は予約投稿を活用", "重要な意思決定は必ず午前中に", "21時以降は仕事ゼロが理想"],
   },
   middle: {
-    type: "中間型",
-    name: "クマタイプ",
-    emoji: "⚡",
-    range: "10〜14点",
+    type: "中間型", name: "クマタイプ", emoji: "⚡", range: "10〜14点",
     tagline: "2度の集中波を乗りこなす。柔軟性があなたの最大の武器。",
-    color: "#60a5fa",
-    gradient: "from-blue-900/30 to-transparent",
     schedule: [
-      { time: "7:00〜8:30", label: "起床・準備", icon: "sun", type: "routine", desc: "ゆるやかにエンジンをかける時間" },
-      { time: "8:30〜11:00", label: "【第1ピーク】軽い制作・事務", icon: "scissors", type: "create", desc: "比較的シンプルな制作・発送準備・返信" },
-      { time: "11:00〜13:00", label: "ランチ・充電タイム", icon: "star", type: "break", desc: "散歩や昼寝でリセット" },
-      { time: "13:00〜16:00", label: "梱包・ルーティン作業", icon: "package", type: "admin", desc: "集中不要の作業をここで消化" },
-      { time: "16:00〜19:00", label: "【第2ピーク】文章・戦略", icon: "brain", type: "peak", desc: "SNS文章・商品ページ・価格・企画立案" },
-      { time: "19:00〜21:00", label: "制作の仕上げ", icon: "scissors", type: "create", desc: "夕方の創造ゾーンで作品を完成させる" },
-      { time: "21:00〜", label: "クローズ", icon: "moon", type: "close", desc: "インプット読書・翌日の準備" },
+      { time: "7:00〜8:30",  label: "起床・準備",                 type: "routine", desc: "ゆるやかにエンジンをかける時間" },
+      { time: "8:30〜11:00", label: "【第1ピーク】軽い制作・事務", type: "create",  desc: "比較的シンプルな制作・発送準備・返信" },
+      { time: "11:00〜13:00",label: "ランチ・充電タイム",         type: "break",   desc: "散歩や昼寝でリセット" },
+      { time: "13:00〜16:00",label: "梱包・ルーティン作業",       type: "admin",   desc: "集中不要の作業をここで消化" },
+      { time: "16:00〜19:00",label: "【第2ピーク】文章・戦略",   type: "peak",    desc: "SNS文章・商品ページ・価格・企画立案" },
+      { time: "19:00〜21:00",label: "制作の仕上げ",               type: "create",  desc: "夕方の創造ゾーンで作品を完成させる" },
+      { time: "21:00〜",     label: "クローズ",                   type: "close",   desc: "インプット読書・翌日の準備" },
     ],
     tips: ["2つのピーク間に必ず休憩を", "午後イチは単純作業に充てる", "夕方の文章は質が高くなりやすい"],
   },
   night: {
-    type: "夜型",
-    name: "オオカミタイプ",
-    emoji: "🌙",
-    range: "15〜18点",
+    type: "夜型", name: "オオカミタイプ", emoji: "🌙", range: "15〜18点",
     tagline: "静寂の中、才能が解放される。深夜は本当の意味での仕事場。",
-    color: "#a78bfa",
-    gradient: "from-purple-900/30 to-transparent",
     schedule: [
-      { time: "9:00〜11:00", label: "ゆったり起床・準備", icon: "sun", type: "routine", desc: "無理に早起きしない。体を起こす時間" },
-      { time: "11:00〜13:00", label: "ルーティン作業", icon: "package", type: "admin", desc: "返信・発送・梱包など頭を使わない作業" },
-      { time: "13:00〜16:00", label: "休憩・充電", icon: "star", type: "break", desc: "昼寝OK。エネルギー温存が鍵" },
-      { time: "16:00〜19:00", label: "制作ゾーン", icon: "scissors", type: "create", desc: "ハンドメイド制作・試作・在庫補充" },
-      { time: "19:00〜21:00", label: "夕食・小休憩", icon: "star", type: "break", desc: "次の深夜集中に向けてチャージ" },
-      { time: "21:00〜24:00", label: "【深夜ピーク】文章・戦略", icon: "brain", type: "peak", desc: "Instagram文章・商品説明・LP・価格設計" },
-      { time: "24:00〜", label: "クローズ", icon: "moon", type: "close", desc: "SNS予約投稿をセットして就寝" },
+      { time: "9:00〜11:00",  label: "ゆったり起床・準備",         type: "routine", desc: "無理に早起きしない。体を起こす時間" },
+      { time: "11:00〜13:00", label: "ルーティン作業",             type: "admin",   desc: "返信・発送・梱包など頭を使わない作業" },
+      { time: "13:00〜16:00", label: "休憩・充電",                 type: "break",   desc: "昼寝OK。エネルギー温存が鍵" },
+      { time: "16:00〜19:00", label: "制作ゾーン",                 type: "create",  desc: "ハンドメイド制作・試作・在庫補充" },
+      { time: "19:00〜21:00", label: "夕食・小休憩",               type: "break",   desc: "次の深夜集中に向けてチャージ" },
+      { time: "21:00〜24:00", label: "【深夜ピーク】文章・戦略",   type: "peak",    desc: "Instagram文章・商品説明・LP・価格設計" },
+      { time: "24:00〜",      label: "クローズ",                   type: "close",   desc: "SNS予約投稿をセットして就寝" },
     ],
     tips: ["朝の投稿は前夜に予約投稿で対応", "日中の予定は最小限に抑える", "深夜の決断は翌朝に再確認を"],
   },
 };
 
+const TYPE_STYLES = {
+  peak:    { dot: "#ef4444", bg: "rgba(127,29,29,0.35)",  border: "rgba(185,28,28,0.5)",   label: "集中ゾーン" },
+  create:  { dot: "#818cf8", bg: "rgba(49,46,129,0.35)",  border: "rgba(99,102,241,0.45)", label: "制作" },
+  admin:   { dot: "#94a3b8", bg: "rgba(51,65,85,0.35)",   border: "rgba(100,116,139,0.4)", label: "事務" },
+  routine: { dot: "#2dd4bf", bg: "rgba(19,78,74,0.35)",   border: "rgba(20,184,166,0.4)",  label: "ルーティン" },
+  break:   { dot: "#4ade80", bg: "rgba(20,83,45,0.25)",   border: "rgba(22,163,74,0.35)",  label: "休憩" },
+  close:   { dot: "#c084fc", bg: "rgba(88,28,135,0.25)",  border: "rgba(168,85,247,0.35)", label: "終業" },
+};
+
 const getResult = (score) => {
-  if (score <= 9) return results.morning;
-  if (score <= 14) return results.middle;
-  return results.night;
+  if (score <= 9)  return RESULTS.morning;
+  if (score <= 14) return RESULTS.middle;
+  return RESULTS.night;
 };
 
-const typeColors = {
-  peak: { bg: "bg-red-900/40", border: "border-red-700/60", dot: "bg-red-500", label: "集中ゾーン" },
-  create: { bg: "bg-indigo-900/40", border: "border-indigo-600/60", dot: "bg-indigo-400", label: "制作" },
-  admin: { bg: "bg-slate-700/40", border: "border-slate-500/60", dot: "bg-slate-400", label: "事務" },
-  routine: { bg: "bg-teal-900/40", border: "border-teal-700/60", dot: "bg-teal-400", label: "ルーティン" },
-  break: { bg: "bg-green-900/30", border: "border-green-800/40", dot: "bg-green-500", label: "休憩" },
-  close: { bg: "bg-purple-900/30", border: "border-purple-800/40", dot: "bg-purple-400", label: "終業" },
-};
+/* ============================================================
+   SVGアイコン（Lucide互換・インライン）
+============================================================ */
+const Icon = ({ d, size = 16, color = "currentColor", ...rest }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size} height={size}
+    viewBox="0 0 24 24"
+    fill="none" stroke={color}
+    strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+    style={{ display: "inline-block", flexShrink: 0, verticalAlign: "middle" }}
+    {...rest}
+  >
+    {d}
+  </svg>
+);
 
-export default function App() {
-  const [step, setStep] = useState("intro"); // intro | quiz | result
-  const [currentQ, setCurrentQ] = useState(0);
-  const [answers, setAnswers] = useState([]);
-  const [selected, setSelected] = useState(null);
-  const [animating, setAnimating] = useState(false);
+const ChevronRight = (p) => <Icon {...p} d={<path d="m9 18 6-6-6-6"/>} />;
+const RotateCcw    = (p) => <Icon {...p} d={<><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></>} />;
+const Clock        = (p) => <Icon {...p} d={<><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>} />;
+const Scissors     = (p) => <Icon {...p} d={<><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></>} />;
 
-  const handleStart = () => setStep("quiz");
+/* ============================================================
+   コンポーネント
+============================================================ */
+const { useState, useCallback } = React;
 
-  const handleSelect = (score) => {
-    if (animating) return;
-    setSelected(score);
+/* ── イントロ画面 ── */
+function Intro({ onStart }) {
+  const s = {
+    wrap: { textAlign: "center" },
+    label: { fontSize: "11px", letterSpacing: "0.3em", color: "#660000", marginBottom: "16px", display: "block" },
+    h1: { fontSize: "clamp(22px,5vw,32px)", fontWeight: 700, lineHeight: 1.4, marginBottom: "16px", color: "#f1f5f9" },
+    accent: { color: "#c0996a" },
+    sub: { color: "#94a3b8", lineHeight: 1.8, marginBottom: "10px", fontSize: "14px" },
+    hint: { color: "#64748b", fontSize: "13px", marginBottom: "40px" },
+    cards: { display: "flex", gap: "16px", justifyContent: "center", marginBottom: "48px", flexWrap: "wrap" },
+    card: {
+      padding: "16px 20px", borderRadius: "12px",
+      border: "1px solid rgba(255,255,255,0.08)",
+      backgroundColor: "rgba(28,44,68,0.4)", textAlign: "center", flex: 1, minWidth: "90px",
+    },
+    cardEmoji: { fontSize: "24px", marginBottom: "6px" },
+    cardLabel: { fontSize: "12px", color: "#e2e8f0", fontWeight: 600, display: "block" },
+    cardSub:   { fontSize: "11px", color: "#64748b" },
+    btn: {
+      backgroundColor: "#660000", color: "#fff", border: "none",
+      borderRadius: "8px", padding: "16px 48px", fontSize: "15px",
+      fontFamily: "Georgia, serif", letterSpacing: "0.1em",
+      cursor: "pointer", display: "inline-flex", alignItems: "center",
+      gap: "8px", boxShadow: "0 4px 20px rgba(102,0,0,0.4)",
+      transition: "background-color 0.2s",
+    },
+    note: { marginTop: "16px", fontSize: "12px", color: "#475569" },
   };
-
-  const handleNext = () => {
-    if (selected === null || animating) return;
-    setAnimating(true);
-    const newAnswers = [...answers, selected];
-
-    setTimeout(() => {
-      if (currentQ < questions.length - 1) {
-        setAnswers(newAnswers);
-        setCurrentQ(currentQ + 1);
-        setSelected(null);
-        setAnimating(false);
-      } else {
-        setAnswers(newAnswers);
-        setStep("result");
-        setAnimating(false);
-      }
-    }, 300);
-  };
-
-  const handleReset = () => {
-    setStep("intro");
-    setCurrentQ(0);
-    setAnswers([]);
-    setSelected(null);
-    setAnimating(false);
-  };
-
-  const totalScore = answers.reduce((a, b) => a + b, 0);
-  const result = step === "result" ? getResult(totalScore) : null;
-
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        backgroundColor: "#111827",
-        backgroundImage: `
-          radial-gradient(ellipse at 20% 20%, rgba(28,44,68,0.8) 0%, transparent 60%),
-          radial-gradient(ellipse at 80% 80%, rgba(102,0,0,0.15) 0%, transparent 50%)
-        `,
-        fontFamily: "'Georgia', 'Times New Roman', serif",
-        color: "#e2e8f0",
-      }}
-    >
-      {/* Header */}
-      <div
-        style={{
-          borderBottom: "1px solid rgba(255,255,255,0.06)",
-          padding: "16px 24px",
-          display: "flex",
-          alignItems: "center",
-          gap: "10px",
-          backgroundColor: "rgba(28,44,68,0.5)",
-          backdropFilter: "blur(10px)",
-        }}
+    <div style={s.wrap} className="fade-in">
+      <div style={{ fontSize: "48px", marginBottom: "8px" }}>🎯</div>
+      <span style={s.label}>CHRONOTYPE DIAGNOSIS</span>
+      <h1 style={s.h1}>
+        あなたの「集中ゾーン」を<br />
+        <span style={s.accent}>科学的に</span>見つける
+      </h1>
+      <p style={s.sub}>6つの質問に答えるだけで、あなたの<br />クロノタイプ（体内時計タイプ）を診断。</p>
+      <p style={s.hint}>ハンドメイド作家専用の最強スケジュールを設計します。</p>
+      <div style={s.cards}>
+        {[
+          { emoji: "🌅", label: "朝型", sub: "ライオン" },
+          { emoji: "⚡", label: "中間型", sub: "クマ" },
+          { emoji: "🌙", label: "夜型", sub: "オオカミ" },
+        ].map(t => (
+          <div key={t.label} style={s.card}>
+            <div style={s.cardEmoji}>{t.emoji}</div>
+            <span style={s.cardLabel}>{t.label}</span>
+            <span style={s.cardSub}>{t.sub}</span>
+          </div>
+        ))}
+      </div>
+      <button
+        style={s.btn}
+        onClick={onStart}
+        onMouseEnter={e => e.currentTarget.style.backgroundColor = "#800000"}
+        onMouseLeave={e => e.currentTarget.style.backgroundColor = "#660000"}
       >
-        <Scissors size={18} color="#660000" />
-        <span style={{ fontSize: "13px", letterSpacing: "0.15em", color: "#94a3b8", fontFamily: "Georgia, serif" }}>
-          HANDMADE ARTIST FOCUS SYSTEM
-        </span>
-      </div>
-
-      <div style={{ maxWidth: "640px", margin: "0 auto", padding: "40px 20px 80px" }}>
-        {/* INTRO */}
-        {step === "intro" && (
-          <div style={{ textAlign: "center", animation: "fadeIn 0.6s ease" }}>
-            <div style={{ marginBottom: "8px" }}>
-              <span style={{ fontSize: "48px" }}>🎯</span>
-            </div>
-            <div style={{ fontSize: "11px", letterSpacing: "0.3em", color: "#660000", marginBottom: "16px", fontFamily: "Georgia" }}>
-              CHRONOTYPE DIAGNOSIS
-            </div>
-            <h1
-              style={{
-                fontSize: "clamp(22px, 5vw, 32px)",
-                fontWeight: "700",
-                lineHeight: "1.4",
-                marginBottom: "16px",
-                color: "#f1f5f9",
-              }}
-            >
-              あなたの「集中ゾーン」を<br />
-              <span style={{ color: "#c0996a" }}>科学的に</span>見つける
-            </h1>
-            <p style={{ color: "#94a3b8", lineHeight: "1.8", marginBottom: "12px", fontSize: "14px" }}>
-              6つの質問に答えるだけで、あなたの<br />
-              クロノタイプ（体内時計タイプ）を診断。
-            </p>
-            <p style={{ color: "#64748b", fontSize: "13px", marginBottom: "40px" }}>
-              ハンドメイド作家専用の最強スケジュールを設計します。
-            </p>
-
-            <div
-              style={{
-                display: "flex",
-                gap: "16px",
-                justifyContent: "center",
-                marginBottom: "48px",
-              }}
-            >
-              {[
-                { emoji: "🌅", label: "朝型", sub: "ライオン" },
-                { emoji: "⚡", label: "中間型", sub: "クマ" },
-                { emoji: "🌙", label: "夜型", sub: "オオカミ" },
-              ].map((t) => (
-                <div
-                  key={t.label}
-                  style={{
-                    padding: "16px 20px",
-                    borderRadius: "12px",
-                    border: "1px solid rgba(255,255,255,0.08)",
-                    backgroundColor: "rgba(28,44,68,0.4)",
-                    textAlign: "center",
-                    flex: 1,
-                  }}
-                >
-                  <div style={{ fontSize: "24px", marginBottom: "6px" }}>{t.emoji}</div>
-                  <div style={{ fontSize: "12px", color: "#e2e8f0", fontWeight: "600" }}>{t.label}</div>
-                  <div style={{ fontSize: "11px", color: "#64748b" }}>{t.sub}</div>
-                </div>
-              ))}
-            </div>
-
-            <button
-              onClick={handleStart}
-              style={{
-                backgroundColor: "#660000",
-                color: "#fff",
-                border: "none",
-                borderRadius: "8px",
-                padding: "16px 48px",
-                fontSize: "15px",
-                fontFamily: "Georgia, serif",
-                letterSpacing: "0.1em",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "8px",
-                transition: "all 0.2s",
-                boxShadow: "0 4px 20px rgba(102,0,0,0.4)",
-              }}
-              onMouseEnter={e => e.target.style.backgroundColor = "#800000"}
-              onMouseLeave={e => e.target.style.backgroundColor = "#660000"}
-            >
-              診断スタート <ChevronRight size={16} />
-            </button>
-
-            <p style={{ marginTop: "16px", fontSize: "12px", color: "#475569" }}>所要時間：約1分</p>
-          </div>
-        )}
-
-        {/* QUIZ */}
-        {step === "quiz" && (
-          <div style={{ opacity: animating ? 0 : 1, transition: "opacity 0.3s ease" }}>
-            {/* Progress */}
-            <div style={{ marginBottom: "32px" }}>
-              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px" }}>
-                <span style={{ fontSize: "12px", color: "#64748b" }}>質問 {currentQ + 1} / {questions.length}</span>
-                <span style={{ fontSize: "12px", color: "#660000" }}>{Math.round(((currentQ) / questions.length) * 100)}%</span>
-              </div>
-              <div style={{ height: "3px", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: "2px" }}>
-                <div
-                  style={{
-                    height: "100%",
-                    width: `${(currentQ / questions.length) * 100}%`,
-                    backgroundColor: "#660000",
-                    borderRadius: "2px",
-                    transition: "width 0.4s ease",
-                  }}
-                />
-              </div>
-            </div>
-
-            {/* Question */}
-            <div style={{ marginBottom: "32px", textAlign: "center" }}>
-              <div style={{ fontSize: "40px", marginBottom: "16px" }}>{questions[currentQ].emoji}</div>
-              <h2
-                style={{
-                  fontSize: "clamp(18px, 4vw, 24px)",
-                  fontWeight: "600",
-                  color: "#f1f5f9",
-                  lineHeight: "1.5",
-                }}
-              >
-                {questions[currentQ].text}
-              </h2>
-            </div>
-
-            {/* Options */}
-            <div style={{ display: "flex", flexDirection: "column", gap: "12px", marginBottom: "32px" }}>
-              {questions[currentQ].options.map((opt) => (
-                <button
-                  key={opt.label}
-                  onClick={() => handleSelect(opt.score)}
-                  style={{
-                    padding: "18px 24px",
-                    borderRadius: "10px",
-                    border: selected === opt.score
-                      ? "1px solid #660000"
-                      : "1px solid rgba(255,255,255,0.1)",
-                    backgroundColor: selected === opt.score
-                      ? "rgba(102,0,0,0.25)"
-                      : "rgba(28,44,68,0.4)",
-                    color: selected === opt.score ? "#f1f5f9" : "#94a3b8",
-                    textAlign: "left",
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "16px",
-                    transition: "all 0.2s",
-                    fontFamily: "Georgia, serif",
-                    fontSize: "15px",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: "28px",
-                      height: "28px",
-                      borderRadius: "50%",
-                      border: selected === opt.score ? "2px solid #660000" : "2px solid rgba(255,255,255,0.2)",
-                      backgroundColor: selected === opt.score ? "#660000" : "transparent",
-                      display: "flex",
-                      alignItems: "center",
-                      justifyContent: "center",
-                      fontSize: "12px",
-                      fontWeight: "700",
-                      color: selected === opt.score ? "#fff" : "#64748b",
-                      flexShrink: 0,
-                    }}
-                  >
-                    {opt.label}
-                  </span>
-                  {opt.text}
-                </button>
-              ))}
-            </div>
-
-            {/* Next button */}
-            <button
-              onClick={handleNext}
-              disabled={selected === null}
-              style={{
-                width: "100%",
-                padding: "16px",
-                borderRadius: "8px",
-                border: "none",
-                backgroundColor: selected !== null ? "#660000" : "rgba(255,255,255,0.06)",
-                color: selected !== null ? "#fff" : "#475569",
-                fontSize: "15px",
-                fontFamily: "Georgia, serif",
-                cursor: selected !== null ? "pointer" : "not-allowed",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                gap: "8px",
-                transition: "all 0.2s",
-                letterSpacing: "0.05em",
-              }}
-            >
-              {currentQ < questions.length - 1 ? "次へ" : "結果を見る"} <ChevronRight size={16} />
-            </button>
-          </div>
-        )}
-
-        {/* RESULT */}
-        {step === "result" && result && (
-          <div style={{ animation: "fadeIn 0.6s ease" }}>
-            {/* Score badge */}
-            <div style={{ textAlign: "center", marginBottom: "32px" }}>
-              <div style={{ fontSize: "11px", letterSpacing: "0.3em", color: "#64748b", marginBottom: "12px" }}>
-                診断スコア：{totalScore}点（{result.range}）
-              </div>
-
-              <div style={{ fontSize: "56px", marginBottom: "8px" }}>{result.emoji}</div>
-
-              <div style={{ fontSize: "11px", letterSpacing: "0.25em", color: "#660000", marginBottom: "8px" }}>
-                YOUR TYPE
-              </div>
-              <h2 style={{ fontSize: "clamp(24px, 6vw, 36px)", fontWeight: "700", color: "#f1f5f9", marginBottom: "8px" }}>
-                {result.name}
-              </h2>
-              <div
-                style={{
-                  display: "inline-block",
-                  padding: "4px 16px",
-                  borderRadius: "20px",
-                  backgroundColor: "rgba(102,0,0,0.2)",
-                  border: "1px solid rgba(102,0,0,0.4)",
-                  fontSize: "13px",
-                  color: "#fca5a5",
-                  marginBottom: "16px",
-                }}
-              >
-                {result.type}クロノタイプ
-              </div>
-              <p style={{ color: "#94a3b8", fontSize: "14px", lineHeight: "1.7", maxWidth: "400px", margin: "0 auto" }}>
-                {result.tagline}
-              </p>
-            </div>
-
-            {/* Schedule Timeline */}
-            <div
-              style={{
-                backgroundColor: "rgba(28,44,68,0.5)",
-                border: "1px solid rgba(255,255,255,0.08)",
-                borderRadius: "16px",
-                padding: "24px",
-                marginBottom: "24px",
-              }}
-            >
-              <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" }}>
-                <Clock size={16} color="#660000" />
-                <span style={{ fontSize: "13px", letterSpacing: "0.15em", color: "#94a3b8" }}>
-                  YOUR OPTIMAL SCHEDULE
-                </span>
-              </div>
-
-              <div style={{ display: "flex", flexDirection: "column", gap: "0" }}>
-                {result.schedule.map((item, i) => {
-                  const tc = typeColors[item.type];
-                  return (
-                    <div key={i} style={{ display: "flex", gap: "16px", position: "relative" }}>
-                      {/* Timeline line */}
-                      <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: "16px", flexShrink: 0, paddingTop: "14px" }}>
-                        <div
-                          style={{
-                            width: "10px",
-                            height: "10px",
-                            borderRadius: "50%",
-                            backgroundColor: tc.dot,
-                            flexShrink: 0,
-                            zIndex: 1,
-                            boxShadow: `0 0 8px ${tc.dot}80`,
-                          }}
-                        />
-                        {i < result.schedule.length - 1 && (
-                          <div style={{ width: "1px", flex: 1, backgroundColor: "rgba(255,255,255,0.08)", minHeight: "20px" }} />
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div
-                        style={{
-                          flex: 1,
-                          marginBottom: i < result.schedule.length - 1 ? "12px" : 0,
-                          padding: "12px 16px",
-                          borderRadius: "8px",
-                          border: `1px solid`,
-                          borderColor: tc.border.replace("border-", "").replace("/60", "").replace("/40", ""),
-                          backgroundColor: tc.bg.replace("bg-", "rgba(").replace("/40", ", 0.4)").replace("/30", ", 0.3)"),
-                        }}
-                      >
-                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "4px" }}>
-                          <span style={{ fontSize: "12px", color: "#64748b", fontFamily: "monospace" }}>{item.time}</span>
-                          <span
-                            style={{
-                              fontSize: "10px",
-                              padding: "2px 8px",
-                              borderRadius: "10px",
-                              backgroundColor: "rgba(0,0,0,0.3)",
-                              color: "#94a3b8",
-                              letterSpacing: "0.05em",
-                            }}
-                          >
-                            {tc.label}
-                          </span>
-                        </div>
-                        <div style={{ fontSize: "14px", fontWeight: "600", color: "#e2e8f0", marginBottom: "4px" }}>
-                          {item.label}
-                        </div>
-                        <div style={{ fontSize: "12px", color: "#64748b" }}>{item.desc}</div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Tips */}
-            <div
-              style={{
-                backgroundColor: "rgba(102,0,0,0.1)",
-                border: "1px solid rgba(102,0,0,0.25)",
-                borderRadius: "12px",
-                padding: "20px",
-                marginBottom: "32px",
-              }}
-            >
-              <div style={{ fontSize: "12px", letterSpacing: "0.2em", color: "#660000", marginBottom: "14px" }}>
-                ✦ {result.name}のためのルール
-              </div>
-              <ul style={{ margin: 0, padding: 0, listStyle: "none" }}>
-                {result.tips.map((tip, i) => (
-                  <li key={i} style={{ display: "flex", gap: "10px", marginBottom: i < result.tips.length - 1 ? "10px" : 0 }}>
-                    <span style={{ color: "#660000", flexShrink: 0 }}>▸</span>
-                    <span style={{ fontSize: "13px", color: "#94a3b8", lineHeight: "1.6" }}>{tip}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            {/* Legend */}
-            <div style={{ display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "32px", justifyContent: "center" }}>
-              {Object.entries(typeColors).map(([key, val]) => (
-                <div key={key} style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-                  <div style={{ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: val.dot }} />
-                  <span style={{ fontSize: "11px", color: "#64748b" }}>{val.label}</span>
-                </div>
-              ))}
-            </div>
-
-            {/* Reset */}
-            <div style={{ textAlign: "center" }}>
-              <button
-                onClick={handleReset}
-                style={{
-                  backgroundColor: "transparent",
-                  border: "1px solid rgba(255,255,255,0.15)",
-                  borderRadius: "8px",
-                  padding: "12px 32px",
-                  color: "#64748b",
-                  fontSize: "13px",
-                  fontFamily: "Georgia, serif",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "8px",
-                  transition: "all 0.2s",
-                }}
-                onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.3)"; e.currentTarget.style.color = "#94a3b8"; }}
-                onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; e.currentTarget.style.color = "#64748b"; }}
-              >
-                <RotateCcw size={14} /> もう一度診断する
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-
-      <style>{`
-        @keyframes fadeIn {
-          from { opacity: 0; transform: translateY(16px); }
-          to { opacity: 1; transform: translateY(0); }
-        }
-      `}</style>
+        診断スタート <ChevronRight size={16} color="#fff" />
+      </button>
+      <p style={s.note}>所要時間：約1分</p>
     </div>
   );
 }
+
+/* ── クイズ画面 ── */
+function Quiz({ currentQ, selected, onSelect, onNext, total }) {
+  const q = QUESTIONS[currentQ];
+  const pct = (currentQ / total) * 100;
+  const isLast = currentQ === total - 1;
+
+  const s = {
+    prog: { marginBottom: "32px" },
+    progRow: { display: "flex", justifyContent: "space-between", marginBottom: "8px" },
+    progLabel: { fontSize: "12px", color: "#64748b" },
+    progNum:   { fontSize: "12px", color: "#660000" },
+    progBar:   { height: "3px", backgroundColor: "rgba(255,255,255,0.08)", borderRadius: "2px" },
+    progFill:  { height: "100%", width: `${pct}%`, backgroundColor: "#660000", borderRadius: "2px", transition: "width 0.4s ease" },
+    qWrap: { textAlign: "center", marginBottom: "32px" },
+    emoji: { fontSize: "40px", marginBottom: "16px" },
+    qText: { fontSize: "clamp(18px,4vw,24px)", fontWeight: 600, color: "#f1f5f9", lineHeight: 1.5 },
+    opts:  { display: "flex", flexDirection: "column", gap: "12px", marginBottom: "32px" },
+    opt: (isActive) => ({
+      padding: "18px 24px", borderRadius: "10px",
+      border: isActive ? "1px solid #660000" : "1px solid rgba(255,255,255,0.1)",
+      backgroundColor: isActive ? "rgba(102,0,0,0.25)" : "rgba(28,44,68,0.4)",
+      color: isActive ? "#f1f5f9" : "#94a3b8",
+      textAlign: "left", cursor: "pointer",
+      display: "flex", alignItems: "center", gap: "16px",
+      transition: "all 0.2s", fontFamily: "Georgia, serif", fontSize: "15px",
+      width: "100%",
+    }),
+    dot: (isActive) => ({
+      width: "28px", height: "28px", borderRadius: "50%",
+      border: isActive ? "2px solid #660000" : "2px solid rgba(255,255,255,0.2)",
+      backgroundColor: isActive ? "#660000" : "transparent",
+      display: "flex", alignItems: "center", justifyContent: "center",
+      fontSize: "12px", fontWeight: 700,
+      color: isActive ? "#fff" : "#64748b", flexShrink: 0,
+    }),
+    nextBtn: (active) => ({
+      width: "100%", padding: "16px", borderRadius: "8px", border: "none",
+      backgroundColor: active ? "#660000" : "rgba(255,255,255,0.06)",
+      color: active ? "#fff" : "#475569",
+      fontSize: "15px", fontFamily: "Georgia, serif",
+      cursor: active ? "pointer" : "not-allowed",
+      display: "flex", alignItems: "center", justifyContent: "center", gap: "8px",
+      transition: "all 0.2s", letterSpacing: "0.05em",
+    }),
+  };
+
+  return (
+    <div className="fade-in">
+      {/* プログレス */}
+      <div style={s.prog}>
+        <div style={s.progRow}>
+          <span style={s.progLabel}>質問 {currentQ + 1} / {total}</span>
+          <span style={s.progNum}>{Math.round(pct)}%</span>
+        </div>
+        <div style={s.progBar}><div style={s.progFill} /></div>
+      </div>
+
+      {/* 質問 */}
+      <div style={s.qWrap}>
+        <div style={s.emoji}>{q.emoji}</div>
+        <h2 style={s.qText}>{q.text}</h2>
+      </div>
+
+      {/* 選択肢 */}
+      <div style={s.opts}>
+        {q.options.map(opt => {
+          const active = selected === opt.score;
+          return (
+            <button key={opt.label} style={s.opt(active)} onClick={() => onSelect(opt.score)}>
+              <span style={s.dot(active)}>{opt.label}</span>
+              {opt.text}
+            </button>
+          );
+        })}
+      </div>
+
+      {/* 次へ */}
+      <button
+        style={s.nextBtn(selected !== null)}
+        disabled={selected === null}
+        onClick={onNext}
+      >
+        {isLast ? "結果を見る" : "次へ"} <ChevronRight size={16} color={selected !== null ? "#fff" : "#475569"} />
+      </button>
+    </div>
+  );
+}
+
+/* ── 結果画面 ── */
+function Result({ result, score, onReset }) {
+  const s = {
+    center:    { textAlign: "center", marginBottom: "32px" },
+    scoreNote: { fontSize: "11px", letterSpacing: "0.3em", color: "#64748b", marginBottom: "12px" },
+    bigEmoji:  { fontSize: "56px", marginBottom: "8px" },
+    typeTag:   { fontSize: "11px", letterSpacing: "0.25em", color: "#660000", marginBottom: "8px" },
+    name:      { fontSize: "clamp(24px,6vw,36px)", fontWeight: 700, color: "#f1f5f9", marginBottom: "8px" },
+    badge: {
+      display: "inline-block", padding: "4px 16px", borderRadius: "20px",
+      backgroundColor: "rgba(102,0,0,0.2)", border: "1px solid rgba(102,0,0,0.4)",
+      fontSize: "13px", color: "#fca5a5", marginBottom: "16px",
+    },
+    tagline: { color: "#94a3b8", fontSize: "14px", lineHeight: 1.7, maxWidth: "400px", margin: "0 auto" },
+    timelineWrap: {
+      backgroundColor: "rgba(28,44,68,0.5)", border: "1px solid rgba(255,255,255,0.08)",
+      borderRadius: "16px", padding: "24px", marginBottom: "24px",
+    },
+    tlHeader: { display: "flex", alignItems: "center", gap: "8px", marginBottom: "20px" },
+    tlLabel:  { fontSize: "13px", letterSpacing: "0.15em", color: "#94a3b8" },
+    tlList:   { display: "flex", flexDirection: "column" },
+    tlRow:    { display: "flex", gap: "16px", position: "relative" },
+    dotCol:   (last) => ({
+      display: "flex", flexDirection: "column", alignItems: "center",
+      width: "16px", flexShrink: 0, paddingTop: "14px",
+    }),
+    lineV: { width: "1px", flex: 1, backgroundColor: "rgba(255,255,255,0.08)", minHeight: "24px" },
+    card: (tc, last) => ({
+      flex: 1, marginBottom: last ? 0 : "12px",
+      padding: "12px 16px", borderRadius: "8px",
+      border: `1px solid ${tc.border}`,
+      backgroundColor: tc.bg,
+    }),
+    cardTop: { display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "4px" },
+    timeStr: { fontSize: "12px", color: "#64748b", fontFamily: "monospace" },
+    typePill: {
+      fontSize: "10px", padding: "2px 8px", borderRadius: "10px",
+      backgroundColor: "rgba(0,0,0,0.3)", color: "#94a3b8", letterSpacing: "0.05em",
+    },
+    cardTitle: { fontSize: "14px", fontWeight: 600, color: "#e2e8f0", marginBottom: "4px" },
+    cardDesc:  { fontSize: "12px", color: "#64748b" },
+    tipsBox: {
+      backgroundColor: "rgba(102,0,0,0.1)", border: "1px solid rgba(102,0,0,0.25)",
+      borderRadius: "12px", padding: "20px", marginBottom: "32px",
+    },
+    tipsTitle: { fontSize: "12px", letterSpacing: "0.2em", color: "#660000", marginBottom: "14px" },
+    tipsList:  { listStyle: "none" },
+    tipItem: (last) => ({ display: "flex", gap: "10px", marginBottom: last ? 0 : "10px" }),
+    tipArrow: { color: "#660000", flexShrink: 0 },
+    tipText:  { fontSize: "13px", color: "#94a3b8", lineHeight: 1.6 },
+    legend:   { display: "flex", flexWrap: "wrap", gap: "10px", marginBottom: "32px", justifyContent: "center" },
+    legendItem: { display: "flex", alignItems: "center", gap: "6px" },
+    legendDot: (c) => ({ width: "8px", height: "8px", borderRadius: "50%", backgroundColor: c }),
+    legendText: { fontSize: "11px", color: "#64748b" },
+    resetArea: { textAlign: "center" },
+    resetBtn: {
+      backgroundColor: "transparent", border: "1px solid rgba(255,255,255,0.15)",
+      borderRadius: "8px", padding: "12px 32px", color: "#64748b",
+      fontSize: "13px", fontFamily: "Georgia, serif", cursor: "pointer",
+      display: "inline-flex", alignItems: "center", gap: "8px", transition: "all 0.2s",
+    },
+  };
+
+  return (
+    <div className="fade-in">
+      {/* ヘッダー */}
+      <div style={s.center}>
+        <div style={s.scoreNote}>診断スコア：{score}点（{result.range}）</div>
+        <div style={s.bigEmoji}>{result.emoji}</div>
+        <div style={s.typeTag}>YOUR TYPE</div>
+        <h2 style={s.name}>{result.name}</h2>
+        <div style={s.badge}>{result.type}クロノタイプ</div>
+        <p style={s.tagline}>{result.tagline}</p>
+      </div>
+
+      {/* タイムライン */}
+      <div style={s.timelineWrap}>
+        <div style={s.tlHeader}>
+          <Clock size={16} color="#660000" />
+          <span style={s.tlLabel}>YOUR OPTIMAL SCHEDULE</span>
+        </div>
+        <div style={s.tlList}>
+          {result.schedule.map((item, i) => {
+            const tc = TYPE_STYLES[item.type];
+            const isLast = i === result.schedule.length - 1;
+            return (
+              <div key={i} style={s.tlRow}>
+                {/* ドット＋縦線 */}
+                <div style={s.dotCol(isLast)}>
+                  <div style={{
+                    width: "10px", height: "10px", borderRadius: "50%",
+                    backgroundColor: tc.dot, flexShrink: 0, zIndex: 1,
+                    boxShadow: `0 0 8px ${tc.dot}99`,
+                  }} />
+                  {!isLast && <div style={s.lineV} />}
+                </div>
+                {/* カード */}
+                <div style={s.card(tc, isLast)}>
+                  <div style={s.cardTop}>
+                    <span style={s.timeStr}>{item.time}</span>
+                    <span style={s.typePill}>{tc.label}</span>
+                  </div>
+                  <div style={s.cardTitle}>{item.label}</div>
+                  <div style={s.cardDesc}>{item.desc}</div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Tipsボックス */}
+      <div style={s.tipsBox}>
+        <div style={s.tipsTitle}>✦ {result.name}のためのルール</div>
+        <ul style={s.tipsList}>
+          {result.tips.map((tip, i) => (
+            <li key={i} style={s.tipItem(i === result.tips.length - 1)}>
+              <span style={s.tipArrow}>▸</span>
+              <span style={s.tipText}>{tip}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+
+      {/* 凡例 */}
+      <div style={s.legend}>
+        {Object.entries(TYPE_STYLES).map(([k, v]) => (
+          <div key={k} style={s.legendItem}>
+            <div style={s.legendDot(v.dot)} />
+            <span style={s.legendText}>{v.label}</span>
+          </div>
+        ))}
+      </div>
+
+      {/* リセット */}
+      <div style={s.resetArea}>
+        <button
+          style={s.resetBtn}
+          onClick={onReset}
+          onMouseEnter={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.3)"; e.currentTarget.style.color = "#94a3b8"; }}
+          onMouseLeave={e => { e.currentTarget.style.borderColor = "rgba(255,255,255,0.15)"; e.currentTarget.style.color = "#64748b"; }}
+        >
+          <RotateCcw size={14} color="currentColor" /> もう一度診断する
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ルートアプリ
+============================================================ */
+function App() {
+  const [step, setStep]       = useState("intro"); // intro | quiz | result
+  const [currentQ, setCurrentQ] = useState(0);
+  const [answers, setAnswers]   = useState([]);
+  const [selected, setSelected] = useState(null);
+  const [fading, setFading]     = useState(false);
+
+  const transition = useCallback((fn) => {
+    setFading(true);
+    setTimeout(() => { fn(); setFading(false); }, 300);
+  }, []);
+
+  const handleStart = () => transition(() => setStep("quiz"));
+
+  const handleSelect = (score) => { if (!fading) setSelected(score); };
+
+  const handleNext = () => {
+    if (selected === null || fading) return;
+    const newAnswers = [...answers, selected];
+    transition(() => {
+      setAnswers(newAnswers);
+      if (currentQ < QUESTIONS.length - 1) {
+        setCurrentQ(currentQ + 1);
+        setSelected(null);
+      } else {
+        setStep("result");
+      }
+    });
+  };
+
+  const handleReset = () => {
+    transition(() => {
+      setStep("intro");
+      setCurrentQ(0);
+      setAnswers([]);
+      setSelected(null);
+    });
+  };
+
+  const score  = answers.reduce((a, b) => a + b, 0);
+  const result = step === "result" ? getResult(score) : null;
+
+  const layout = {
+    header: {
+      borderBottom: "1px solid rgba(255,255,255,0.06)",
+      padding: "14px 24px",
+      display: "flex", alignItems: "center", gap: "10px",
+      backgroundColor: "rgba(28,44,68,0.5)",
+      backdropFilter: "blur(10px)",
+      position: "sticky", top: 0, zIndex: 10,
+    },
+    headerLabel: { fontSize: "13px", letterSpacing: "0.15em", color: "#94a3b8", fontFamily: "Georgia, serif" },
+    main: { maxWidth: "640px", margin: "0 auto", padding: "40px 20px 80px" },
+    screen: { opacity: fading ? 0 : 1, transition: "opacity 0.25s ease" },
+  };
+
+  return (
+    <div>
+      <header style={layout.header}>
+        <Scissors size={18} color="#660000" />
+        <span style={layout.headerLabel}>HANDMADE ARTIST FOCUS SYSTEM</span>
+      </header>
+      <main style={layout.main}>
+        <div style={layout.screen}>
+          {step === "intro"  && <Intro onStart={handleStart} />}
+          {step === "quiz"   && (
+            <Quiz
+              currentQ={currentQ}
+              selected={selected}
+              onSelect={handleSelect}
+              onNext={handleNext}
+              total={QUESTIONS.length}
+            />
+          )}
+          {step === "result" && result && (
+            <Result result={result} score={score} onReset={handleReset} />
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+/* ============================================================
+   マウント
+============================================================ */
+const root = ReactDOM.createRoot(document.getElementById("root"));
+root.render(<App />);
+</script>
+</body>
+</html>
